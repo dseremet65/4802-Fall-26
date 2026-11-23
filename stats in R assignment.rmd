@@ -1,0 +1,73 @@
+---
+title: "Statistics in R Assignment"
+author: "Dejana Seremet"
+date: "2026-11-05"
+output: html_document
+---
+
+1. Open the diamonds dataset from ggplot2.
+```{r}
+library(tidyverse)
+data("diamonds")
+```
+
+2. Run a correlation between the x and y variables. What do you notice?
+```{r}
+cor(diamonds$x, diamonds$y)
+cor.test(diamonds$x, diamonds$y)
+```
+*There is a very strong correlation between X and Y, ~0.97it is significant (p<0.001). This makes sense because X and Y represent length and width, and most cuts are round, which would have nearly identical heights and widths.*
+
+3. What is the correlation between price and carat?
+```{r}
+cor(diamonds$price, diamonds$carat)
+cor.test(diamonds$price, diamonds$carat)
+```
+*0.92*
+
+4. Create a linear model predicting price from table. What is the coefficient for table? 
+```{r}
+lm1 <- lm(price ~ table, data = diamonds)
+summary(lm1)
+```
+*The coefficient for table is about 227 (226.98). Says that for each one unit increase in table, predicted price goes up by about $227.*
+
+5. Run a regression and an Anova predicting price from color. What do you notice about the two types of output? 
+```{r}
+lm2 <- lm(price ~ color, data = diamonds)
+summary(lm2)
+
+library(car)
+Anova(lm2)
+
+# or
+aov1 <- aov(price ~ color, data = diamonds)
+summary(aov1)
+```
+*The regression breaks color into pieces. There are 7 levels (D through J) so summary() give 6 separate coefficients, each with its own estimate and p-value. ANOVA tests color as a whole, giving one line for color with one F statistic and one p-value, answering whether price differs across colors overall. They are the same model, the outputs of the F-stat and p-val are the same at the bottom of both outputs. Both show color significantly predicts price (p<0.001). The regressions R-squared is about 0.03 so color accounts for about 3% of the variance. Significant with low effect size.* 
+
+6. Run a t test to determine if "D" color diamonds are more expensive than "E" color diamonds. 
+```{r}
+DEdiamonds <- diamonds %>% filter(color == "D" | color == "E")
+t.test(price ~ color, data = DEdiamonds, alternative = "greater")
+```
+*The difference between means of D and E give an t=1.76 and p=0.039. Significant difference between D and E.*
+
+7. Open the warpbreaks dataset. What test would you use to determine the correlation between wool type and breaks?
+```{r}
+data("warpbreaks")
+```
+*biserial correlation because wool type is binary and breaks is continuous*
+
+8. What is the correlation between wool type and breaks? 
+```{r}
+library(ltm)
+biserial.cor(warpbreaks$breaks, warpbreaks$wool)
+```
+*0.221*
+
+9. A student has a 35 question, multiple choice test. Each question has 4 choices. If they answered 17 questions correctly, did their responses differ from chance?  
+```{r}
+binom.test(17, 35, p = .25)
+```
+*p=0.003 so yeas the students responses differed significantly from chance.*

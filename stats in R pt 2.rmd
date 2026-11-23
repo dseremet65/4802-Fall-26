@@ -12,7 +12,7 @@ Some of the additional stats we will need:
  - linear mixed effects models
  - ik means cluster analysis
  
-#Moderation
+# Moderation
 this is a type of analysis were a variable (third variable) affects the strength of the relationship between two other variables (outcome and predictor).
 
 `lm (outcome ~ predictor * moderator, data = dat)`
@@ -50,11 +50,10 @@ interact_plot(lm2, pred = height, modx = birth_year)
 # Mediation
 ```{r}
 library(mediation)
-
 ```
- 
+
 mediation occurs where there is seemingly a relationship between x and y. In reality x predicts a mediator that in turn predicts y.
- 
+
 preacher and Hayes created a new approac that removed soem of the issues with Baron and Kenny. This is shown in the mediator package.
 need to create two models:
 1) predict the mediator from x
