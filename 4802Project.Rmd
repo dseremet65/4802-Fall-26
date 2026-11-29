@@ -116,5 +116,5 @@ library(ggplot2)
 
 ### Scatterplot with a regression line
 ```{r}
-ggplot(socialCollab, aes(ACE_tot, SC_tot)) + geom_jitter(alpha = 0.3, color = "maroon") + geom_smooth(method = "lm", color = "black") + labs(x = "Total Adverse Childhood Experiences", y = "Social Connectedness", title = "ACEs and Adult Social Connectedness") + theme_classic()
+ggplot(socialCollab, aes(ACE_tot, SC_tot)) + geom_jitter(alpha = 0.2, color = "maroon") + geom_smooth(method = "lm", color = "black") + labs(x = "Total Adverse Childhood Experiences", y = "Social Connectedness", title = "ACEs and Adult Social Connectedness") + theme_classic()
 ```
