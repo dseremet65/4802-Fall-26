@@ -1,0 +1,120 @@
+---
+title: "Project Data Cleaning"
+author: "Dejana Seremet"
+date: "2026-11-29"
+output: html_document
+---
+#Clean Data
+
+##library packages for cleaning
+```{r}
+library(tidyverse)
+library(car)
+```
+
+##Load the data
+```{r}
+socialCollab <- read_csv("Social Collaboration UVA 12-12-23.csv")
+```
+
+###Select Appropriate Columns
+Only the variables needed based on the hypotheses listed in the preregistration
+```{r}
+#Keeping only the columns needed
+socialCollab <- socialCollab %>% 
+  select(ID, Exclude, SC_tot, ECRavo, ECRanx, BCE_tot, ACE_1:ACE_10)
+```
+
+###remove participants the lab flagged
+```{r}
+socialCollab <- socialCollab %>% filter(Exclude == 0)
+```
+
+###Set impossible ACE answers to NA
+There were some answers that didn't fit. ACE 1 to 4 were yes/no, but there were a few that did not fit the 1/0 scores. Same with ACE 5 to 8 where it should just be 1, 2, 3.
+```{r}
+socialCollab$ACE_1[socialCollab$ACE_1 > 1] <- NA
+socialCollab$ACE_2[socialCollab$ACE_2 > 1] <- NA
+socialCollab$ACE_3[socialCollab$ACE_3 > 1] <- NA
+socialCollab$ACE_4[socialCollab$ACE_4 > 1] <- NA
+socialCollab$ACE_5[socialCollab$ACE_5 > 3] <- NA
+socialCollab$ACE_6[socialCollab$ACE_6 > 3] <- NA
+socialCollab$ACE_7[socialCollab$ACE_7 > 3] <- NA
+socialCollab$ACE_8[socialCollab$ACE_8 > 3] <- NA
+```
+
+###Reverse score values based on measures.
+```{r}
+socialCollab$ACE_9R  <- car::recode(socialCollab$ACE_9,  recodes = c("1=5; 2=4; 3=3; 4=2; 5=1"))
+socialCollab$ACE_10R <- car::recode(socialCollab$ACE_10, recodes = c("1=5; 2=4; 3=3; 4=2; 5=1"))
+```
+
+###Scores to Binary
+Matching the BCE scores
+```{r}
+# 6. Make each ACE item binary: 1 = happened, 0 = didn't happen
+socialCollab <- socialCollab %>% 
+  mutate(ACE1  = ifelse(ACE_1 == 1, 1, 0),
+         ACE2  = ifelse(ACE_2 == 1, 1, 0),
+         ACE3  = ifelse(ACE_3 == 1, 1, 0),
+         ACE4  = ifelse(ACE_4 == 1, 1, 0),
+         ACE5  = ifelse(ACE_5 >= 2, 1, 0),
+         ACE6  = ifelse(ACE_6 >= 2, 1, 0),
+         ACE7  = ifelse(ACE_7 >= 2, 1, 0),
+         ACE8  = ifelse(ACE_8 >= 2, 1, 0),
+         ACE9  = ifelse(ACE_9R >= 4, 1, 0),
+         ACE10 = ifelse(ACE_10R >= 4, 1, 0))
+```
+
+### Add up the binary items for the ACE total
+```{r}
+socialCollab <- socialCollab %>% 
+  mutate(ACE_tot = ACE1 + ACE2 + ACE3 + ACE4 + ACE5 + ACE6 + ACE7 + ACE8 + ACE9 + ACE10)
+```
+
+### Keep the final columns
+```{r}
+socialCollab <- socialCollab %>% 
+  select(ID, SC_tot, ECRavo, ECRanx, BCE_tot, ACE_tot) %>% na.omit()
+```
+
+#Analyses
+
+##Library packages for analyses
+```{r}
+library(mediation)
+```
+
+### H1 Do ACEs predict social connectedness?
+```{r}
+lm1 <- lm(SC_tot ~ ACE_tot, data = socialCollab)
+summary(lm1)
+```
+
+### H2 Do BCEs moderate the relationship between ACEs ans social connectedness?
+```{r}
+lm2 <- lm(SC_tot ~ ACE_tot * BCE_tot, data = socialCollab)
+summary(lm2)
+```
+
+### H3 Does attachment avoidance mediate the relationship between ACEs and social connectedness?
+```{r}
+medModel <- lm(ECRavo ~ ACE_tot, data = socialCollab)
+outModel <- lm(SC_tot ~ ACE_tot + ECRavo, data = socialCollab)
+
+med3 <- mediate(medModel, outModel, treat = "ACE_tot", mediator = "ECRavo", sims = 1000)
+summary(med3)
+```
+
+#Visuals
+
+## Library packages for visuals
+```{r}
+library(ggplot2)
+```
+
+
+### Scatterplot with a regression line
+```{r}
+ggplot(socialCollab, aes(ACE_tot, SC_tot)) + geom_jitter(alpha = 0.3, color = "maroon") + geom_smooth(method = "lm", color = "black") + labs(x = "Total Adverse Childhood Experiences", y = "Social Connectedness", title = "ACEs and Adult Social Connectedness") + theme_classic()
+```
