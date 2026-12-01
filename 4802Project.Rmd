@@ -23,7 +23,7 @@ Only the variables needed based on the hypotheses listed in the preregistration
 #Keeping only the columns needed
 
 socialCollab <- socialCollab %>% 
-  select(ID, Attention_Score, Exclude, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_1:ACE_10, Age, gender, gender_other, Race_1:Race_8, SES)
+  dplyr::select(ID, Attention_Score, Exclude, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_1:ACE_10, Age, gender, Race_1:Race_8)
 
 ##still want to clean up the demographic information. Variables chosen are the ones I want to use. I plan to format race categorically, and gender categorically. Then use descriptive stats to help clarify who took the survey.
 ```
@@ -75,10 +75,38 @@ socialCollab <- socialCollab %>%
   mutate(ACE_tot = ACE1 + ACE2 + ACE3 + ACE4 + ACE5 + ACE6 + ACE7 + ACE8 + ACE9 + ACE10)
 ```
 
+## 8. Clean the demographic variables
+```{r}
+# Race: one category per person; 2+ boxes checked = Multiracial
+socialCollab$race <- NA
+socialCollab$race[socialCollab$Race_1 == 1] <- "Black"
+socialCollab$race[socialCollab$Race_2 == 1] <- "White"
+socialCollab$race[socialCollab$Race_3 == 1] <- "Hispanic/Latino"
+socialCollab$race[socialCollab$Race_4 == 1] <- "Amerian Indian/Alaska Native"
+socialCollab$race[socialCollab$Race_5 == 1] <- "Hawaiian/Pacific Islander"
+socialCollab$race[socialCollab$Race_6 == 1] <- "Asian"
+socialCollab$race[socialCollab$Race_7 == 1] <- "Middle-Eastern/North-African"
+socialCollab$race[socialCollab$Race_8 == 1] <- "Other"
+```
+
+```{r}
+socialCollab$nRaces <- !is.na(socialCollab$Race_1) + !is.na(socialCollab$Race_2) + !is.na(socialCollab$Race_3) + !is.na(socialCollab$Race_4) + !is.na(socialCollab$Race_5) +
+!is.na(socialCollab$Race_6) + !is.na(socialCollab$Race_7) + !is.na(socialCollab$Race_8)
+socialCollab$race[socialCollab$nRaces >= 2] <- "Multiracial"
+socialCollab$race <- as.factor(socialCollab$race)
+```
+
+### Gender numerical into categorical
+```{r}
+socialCollab$gender <- factor(socialCollab$gender, levels = c(0, 1, 2, 3, 4),
+                              labels = c("Man", "Woman", "Trans", "Nonbinary/gender-fluid", "Other"))
+```
+
+
 ### Keep the final columns
 ```{r}
 socialCollab <- socialCollab %>% 
-  select(ID, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_tot) %>% na.omit()
+  dplyr::select(ID, Age, gender, race, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_tot) %>% filter(!is.na(Friends_tot), !is.na(ECRavo), !is.na(ECRanx), !is.na(BCE_tot), !is.na(BCE_tot), !is.na(ACE_tot))
 ```
 
 #Analyses
@@ -88,18 +116,28 @@ socialCollab <- socialCollab %>%
 library(mediation)
 ```
 
+### Demographics
+```{r}
+summary(socialCollab$race)
+
+summary(socialCollab$gender)
+
+mean(socialCollab$Age, na.rm = TRUE)
+sd(socialCollab$Age, na.rm = TRUE)
+range(socialCollab$Age, na.rm = TRUE)
+```
+
+
 ### H1 Do ACEs predict social connectedness?
 ```{r}
 lm1 <- lm(Friends_tot ~ ACE_tot, data = socialCollab)
 summary(lm1)
-plot(lm1)
 ```
 
 ### H2 Do BCEs moderate the relationship between ACEs ans social connectedness?
 ```{r}
 lm2 <- lm(Friends_tot ~ ACE_tot * BCE_tot, data = socialCollab)
 summary(lm2)
-plot(lm2)
 ```
 
 ### H3 Does attachment avoidance mediate the relationship between ACEs and social connectedness?
