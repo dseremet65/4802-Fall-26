@@ -22,9 +22,10 @@ Only the variables needed based on the hypotheses listed in the preregistration
 ```{r}
 #Keeping only the columns needed
 
-##which one of the demographics should I keep?
 socialCollab <- socialCollab %>% 
   select(ID, Attention_Score, Exclude, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_1:ACE_10, Age, gender, gender_other, Race_1:Race_8, SES)
+
+##still want to clean up the demographic information. Variables chosen are the ones I want to use. I plan to format race categorically, and gender categorically. Then use descriptive stats to help clarify who took the survey.
 ```
 
 ###remove participants the lab flagged
