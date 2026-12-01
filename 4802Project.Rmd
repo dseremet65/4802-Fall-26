@@ -21,8 +21,10 @@ socialCollab <- read_csv("Social Collaboration UVA 12-12-23.csv")
 Only the variables needed based on the hypotheses listed in the preregistration
 ```{r}
 #Keeping only the columns needed
+
+##which one of the demographics should I keep?
 socialCollab <- socialCollab %>% 
-  select(ID, Exclude, SC_tot, ECRavo, ECRanx, BCE_tot, ACE_1:ACE_10)
+  select(ID, Attention_Score, Exclude, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_1:ACE_10, Age, gender, gender_other, Race_1:Race_8, SES)
 ```
 
 ###remove participants the lab flagged
@@ -75,7 +77,7 @@ socialCollab <- socialCollab %>%
 ### Keep the final columns
 ```{r}
 socialCollab <- socialCollab %>% 
-  select(ID, SC_tot, ECRavo, ECRanx, BCE_tot, ACE_tot) %>% na.omit()
+  select(ID, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_tot) %>% na.omit()
 ```
 
 #Analyses
@@ -87,23 +89,26 @@ library(mediation)
 
 ### H1 Do ACEs predict social connectedness?
 ```{r}
-lm1 <- lm(SC_tot ~ ACE_tot, data = socialCollab)
+lm1 <- lm(Friends_tot ~ ACE_tot, data = socialCollab)
 summary(lm1)
+plot(lm1)
 ```
 
 ### H2 Do BCEs moderate the relationship between ACEs ans social connectedness?
 ```{r}
-lm2 <- lm(SC_tot ~ ACE_tot * BCE_tot, data = socialCollab)
+lm2 <- lm(Friends_tot ~ ACE_tot * BCE_tot, data = socialCollab)
 summary(lm2)
+plot(lm2)
 ```
 
 ### H3 Does attachment avoidance mediate the relationship between ACEs and social connectedness?
 ```{r}
 medModel <- lm(ECRavo ~ ACE_tot, data = socialCollab)
-outModel <- lm(SC_tot ~ ACE_tot + ECRavo, data = socialCollab)
+outModel <- lm(Friends_tot ~ ACE_tot + ECRavo, data = socialCollab)
 
 med3 <- mediate(medModel, outModel, treat = "ACE_tot", mediator = "ECRavo", sims = 1000)
 summary(med3)
+plot(med3)
 ```
 
 #Visuals
@@ -116,5 +121,5 @@ library(ggplot2)
 
 ### Scatterplot with a regression line
 ```{r}
-ggplot(socialCollab, aes(ACE_tot, SC_tot)) + geom_jitter(alpha = 0.2, color = "maroon") + geom_smooth(method = "lm", color = "black") + labs(x = "Total Adverse Childhood Experiences", y = "Social Connectedness", title = "ACEs and Adult Social Connectedness") + theme_classic()
+ggplot(socialCollab, aes(ACE_tot, Friends_tot)) + geom_jitter(alpha = 0.2, color = "maroon") + geom_smooth(method = "lm", color = "black") + labs(x = "Total Adverse Childhood Experiences", y = "Friendship Quality", title = "ACEs and Adult Friendship Quality") + theme_classic()
 ```
