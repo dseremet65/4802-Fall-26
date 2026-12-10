@@ -4,36 +4,34 @@ author: "Dejana Seremet"
 date: "2026-11-29"
 output: html_document
 ---
-#Clean Data
+# Clean Data
 
-##library packages for cleaning
+## library packages for cleaning
 ```{r}
 library(tidyverse)
 library(car)
 ```
 
-##Load the data
+## Load the data
 ```{r}
 socialCollab <- read_csv("Social Collaboration UVA 12-12-23.csv")
 ```
 
-###Select Appropriate Columns
+### Select Appropriate Columns
 Only the variables needed based on the hypotheses listed in the preregistration
 ```{r}
 #Keeping only the columns needed
 
 socialCollab <- socialCollab %>% 
-  dplyr::select(ID, Attention_Score, Exclude, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_1:ACE_10, Age, gender, Race_1:Race_8)
-
-##still want to clean up the demographic information. Variables chosen are the ones I want to use. I plan to format race categorically, and gender categorically. Then use descriptive stats to help clarify who took the survey.
+  dplyr::select(ID, Attention_Score, Exclude, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_1:ACE_10, Age, gender, Race_1:Race_8, Multiracial)
 ```
 
-###remove participants the lab flagged
+### Remove participants the lab flagged
 ```{r}
 socialCollab <- socialCollab %>% filter(Exclude == 0)
 ```
 
-###Set impossible ACE answers to NA
+### Set impossible ACE answers to NA
 There were some answers that didn't fit. ACE 1 to 4 were yes/no, but there were a few that did not fit the 1/0 scores. Same with ACE 5 to 8 where it should just be 1, 2, 3.
 ```{r}
 socialCollab$ACE_1[socialCollab$ACE_1 > 1] <- NA
@@ -46,16 +44,15 @@ socialCollab$ACE_7[socialCollab$ACE_7 > 3] <- NA
 socialCollab$ACE_8[socialCollab$ACE_8 > 3] <- NA
 ```
 
-###Reverse score values based on measures.
+### Reverse score values based on measures.
 ```{r}
+## these items were positively worded, so they were reverse-scored so that hgiher values indicate more adversity.
 socialCollab$ACE_9R  <- car::recode(socialCollab$ACE_9,  recodes = c("1=5; 2=4; 3=3; 4=2; 5=1"))
 socialCollab$ACE_10R <- car::recode(socialCollab$ACE_10, recodes = c("1=5; 2=4; 3=3; 4=2; 5=1"))
 ```
 
-###Scores to Binary
-Matching the BCE scores
+### Scores to Binary
 ```{r}
-# 6. Make each ACE item binary: 1 = happened, 0 = didn't happen
 socialCollab <- socialCollab %>% 
   mutate(ACE1  = ifelse(ACE_1 == 1, 1, 0),
          ACE2  = ifelse(ACE_2 == 1, 1, 0),
@@ -69,13 +66,17 @@ socialCollab <- socialCollab %>%
          ACE10 = ifelse(ACE_10R >= 4, 1, 0))
 ```
 
+Rationale because I remember somewhere you asked me to explain in some assignment, no clue which one anymore...
+
+Questions throughout the survey use different measures 1-4 yes/no 5-8 3 point Likert, 9-10 are never - all the time. Since they have different scales, the raw answers can't be added together without some items counting for more than others. This basically made it where the first section was scored as 1 for yes, second section was one or more than once was scored as 1. 9 and 10 were asking about have feeling safe and protected so these were reverse scored and if it said never or a little of the time it was scored as a 1. Binary scored were then summed to match the BCE scale.
+
 ### Add up the binary items for the ACE total
 ```{r}
 socialCollab <- socialCollab %>% 
   mutate(ACE_tot = ACE1 + ACE2 + ACE3 + ACE4 + ACE5 + ACE6 + ACE7 + ACE8 + ACE9 + ACE10)
 ```
 
-## 8. Clean the demographic variables
+## Clean the demographic variables
 ```{r}
 # Race: one category per person; 2+ boxes checked = Multiracial
 socialCollab$race <- NA
@@ -90,16 +91,13 @@ socialCollab$race[socialCollab$Race_8 == 1] <- "Other"
 ```
 
 ```{r}
-socialCollab$nRaces <- !is.na(socialCollab$Race_1) + !is.na(socialCollab$Race_2) + !is.na(socialCollab$Race_3) + !is.na(socialCollab$Race_4) + !is.na(socialCollab$Race_5) +
-!is.na(socialCollab$Race_6) + !is.na(socialCollab$Race_7) + !is.na(socialCollab$Race_8)
-socialCollab$race[socialCollab$nRaces >= 2] <- "Multiracial"
+socialCollab$race[socialCollab$Multiracial == 1] <- "Multiracial"
 socialCollab$race <- as.factor(socialCollab$race)
 ```
 
 ### Gender numerical into categorical
 ```{r}
-socialCollab$gender <- factor(socialCollab$gender, levels = c(0, 1, 2, 3, 4),
-                              labels = c("Man", "Woman", "Trans", "Nonbinary/gender-fluid", "Other"))
+socialCollab$gender <- factor(socialCollab$gender, levels = c(0, 1, 2, 3, 4), labels = c("Man", "Woman", "Trans", "Nonbinary/gender-fluid", "Other"))
 ```
 
 
@@ -109,9 +107,9 @@ socialCollab <- socialCollab %>%
   dplyr::select(ID, Age, gender, race, Friends_tot, ECRavo, ECRanx, BCE_tot, ACE_tot) %>% filter(!is.na(Friends_tot), !is.na(ECRavo), !is.na(ECRanx), !is.na(BCE_tot), !is.na(BCE_tot), !is.na(ACE_tot))
 ```
 
-#Analyses
+# Analyses
 
-##Library packages for analyses
+## Library packages for analyses
 ```{r}
 library(mediation)
 ```
@@ -127,38 +125,93 @@ sd(socialCollab$Age, na.rm = TRUE)
 range(socialCollab$Age, na.rm = TRUE)
 ```
 
+### Descriptive statistics
+```{r}
+socialCollab %>% summarise(meanACE = mean(ACE_tot), sdACE = sd(ACE_tot), meanBCE = mean(BCE_tot), sdBCE = sd(BCE_tot), meanAvoid = mean(ECRavo), sdAvoid = sd(ECRavo), meanFriends = mean(Friends_tot), sdFriends = sd(Friends_tot))
+```
 
-### H1 Do ACEs predict social connectedness?
+### H1 Do ACEs predict friendship quality?
 ```{r}
 lm1 <- lm(Friends_tot ~ ACE_tot, data = socialCollab)
 summary(lm1)
 ```
 
-### H2 Do BCEs moderate the relationship between ACEs ans social connectedness?
+### H2 Do BCEs moderate the relationship between ACEs and friendship quality?
 ```{r}
 lm2 <- lm(Friends_tot ~ ACE_tot * BCE_tot, data = socialCollab)
 summary(lm2)
 ```
 
-### H3 Does attachment avoidance mediate the relationship between ACEs and social connectedness?
+### H3 Does attachment avoidance mediate the relationship between ACEs and friendship quality?
 ```{r}
 medModel <- lm(ECRavo ~ ACE_tot, data = socialCollab)
 outModel <- lm(Friends_tot ~ ACE_tot + ECRavo, data = socialCollab)
 
+set.seed(25) ## I noticed every time I ran the code or saved the HTML I got different numbers, so I looked up why, and was told to use this function to keep the same output by using the same starting point.
 med3 <- mediate(medModel, outModel, treat = "ACE_tot", mediator = "ECRavo", sims = 1000)
 summary(med3)
 plot(med3)
 ```
 
-#Visuals
+
+# Visuals
 
 ## Library packages for visuals
 ```{r}
 library(ggplot2)
+library(viridis)
+library(RColorBrewer)
 ```
 
 
-### Scatterplot with a regression line
+### H1 Scatterplot with a regression line
 ```{r}
-ggplot(socialCollab, aes(ACE_tot, Friends_tot)) + geom_jitter(alpha = 0.2, color = "maroon") + geom_smooth(method = "lm", color = "black") + labs(x = "Total Adverse Childhood Experiences", y = "Friendship Quality", title = "ACEs and Adult Friendship Quality") + theme_classic()
+ggplot(socialCollab, aes(ACE_tot, Friends_tot)) + geom_jitter(alpha = 0.2, color = "maroon") + geom_smooth(method = "lm", color = "black") + labs(x = "Total Adverse Childhood Experiences", y = "Friendship Quality") + theme_classic() + theme(legend.position = "right", text = element_text(family = "Times New Roman", size = 24, face = "bold"), axis.title.x = element_text(margin = margin(t = 10)), axis.title.y = element_text(margin = margin(r = 10)))
 ```
+
+```{r}
+ggsave("Figure1_ACEs_Friendship.tiff", width = 6, height = 6, units = "in", dpi = 300)
+```
+
+### Set up for BCE group to allow for visuals to be simplified.
+Because most participants reported all 10 BCEs, BCE scores were grouped as High or Low (9 or fewer) for the H2 graph only. The moderation analysis used BCE as a continuous score.
+```{r}
+socialCollab$BCEgroup <- NA
+socialCollab$BCEgroup[socialCollab$BCE_tot <= 9] <- "Low"
+socialCollab$BCEgroup[socialCollab$BCE_tot == 10] <- "High"
+```
+
+### H2 Scatterplot with regression using BCE groups as moderator
+```{r}
+ggplot(socialCollab, aes(ACE_tot, Friends_tot, color = BCEgroup)) + geom_jitter(alpha = 0.4) + geom_smooth(method = "lm") + scale_color_manual(values = c("#1B8766" , "#871B3B"), name = "BCE") + labs(x = "Total Adverse Childhood Experiences", y = "Friendship Quality") + theme_classic() + theme(legend.position = "right", text = element_text(family = "Times New Roman", size = 24, face = "bold"), axis.title.x = element_text(margin = margin(t = 10)), axis.title.y = element_text(margin = margin(r = 10)))
+```
+
+```{r}
+ggsave("Figure2_ACE_BCE_Friendship.tiff", width = 7, height = 6, units = "in", dpi = 300)
+```
+
+### Set up mediation results for H3 graph
+```{r}
+## med3$d0, $z0, $tau.coef and their .ci values pull the estimates and confidence intervals
+## from the mediation results. Found in the Value section of ?mediate
+
+
+medResults <- cbind.data.frame(effect   = c("Indirect\n(ACME)", "Direct\n(ADE)", "Total\nEffect"), estimate = c(med3$d0, med3$z0, med3$tau.coef), lower = c(med3$d0.ci[1], med3$z0.ci[1], med3$tau.ci[1]), upper = c(med3$d0.ci[2], med3$z0.ci[2], med3$tau.ci[2]))
+
+medResults$effect <- factor(medResults$effect, levels = c("Indirect\n(ACME)", "Direct\n(ADE)", "Total\nEffect"))
+## /n puts it on separate lines
+```
+
+all additional code was found from the mediation package on google. There were so many things I read but I got it to work the way I wanted and I don't know exactly where everything came from... this is the main link https://www.rdocumentation.org/packages/mediation/versions/4.5.1/topics/mediate
+I was so sleep deprived trying to do this so sincerest apologies in the fact that if you asked me, I cannot replicate this on the spot.
+
+### H3 graph
+```{r}
+ggplot(medResults, aes(effect, estimate)) + geom_hline(yintercept = 0, linetype = "dashed", color = "gray40") + geom_errorbar(aes(ymin = lower, ymax = upper), width = 0.2, linewidth = 1, color = "#1B8766") + geom_point(size = 5, color = "#1B8766") + labs(x = "", y = "ACEs on Friendship Quality") + theme_classic() + theme(legend.position = "right", text = element_text(family = "Times New Roman", size = 24, face = "bold"), axis.title.x = element_text(margin = margin(t = 10)), axis.title.y = element_text(margin = margin(r = 10)))
+```
+
+```{r}
+ggsave("Figure3_Mediation.tiff", width = 6, height = 6, units = "in", dpi = 300)
+```
+```
+
