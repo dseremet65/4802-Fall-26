@@ -80,18 +80,18 @@ data(sleep)
 colnames(sleep) <- c("extraSleep", "drugGroup", "participantID")
 ```
 
-10. Create a bar graph seperated and fully colored in by gender
+10. Create a bar graph separated and fully colored in by gender
 
 ```{r}
+library(tidyverse)
 data("starwars")
 starwars$gender <- as.factor(starwars$gender)
 
-ggplot(starwars, aes(eye_color, fill = gender))+geom_bar() + theme(axis.text.x = element_text(angle = 45, hjust = 1))
+ggplot(starwars, aes(eye_color, fill = gender))+geom_bar() + theme(axis.text.x = element_text(angle = 45, hjust = 1)) + facet_wrap(~gender)
 ```
 
 11.
 ```{r}
-library(tidyverse)
 library(modeest)
 data(starwars)
 
