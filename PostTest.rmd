@@ -1,6 +1,6 @@
 ---
 title: "PSY 4802- Pretest Fall 2026"
-author: "YOUR NAME HERE"
+author: "Dejana Seremet"
 date: "2026-09-15"
 output: html_document
 ---
